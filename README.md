@@ -4,7 +4,7 @@
 
 物ではなく、祝福する瞬間を贈るアプリです。白い空間に浮かぶ金色のくす玉に言葉を込めて、URLを相手へ送ります。
 
-### [KUSUDAMAを開く / Open the app](https://kusudama.sunny-seed-0354.chatgpt.site)
+### [KUSUDAMAを開く / Open the app](https://masato-kusudama.pages.dev)
 
 インストール不要。iPhone・Android・PCのブラウザで使えます。ホーム画面への追加にも対応しています。
 
@@ -108,7 +108,7 @@ Opening the URL does not consume the gift. The server records it as opened only 
 
 Messages support up to **36 visible characters, excluding line breaks, across three vertical columns**. A line break starts the next column to the left. The app runs in a browser without installation and can be added to the home screen.
 
-[Open KUSUDAMA](https://kusudama.sunny-seed-0354.chatgpt.site)
+[Open KUSUDAMA](https://masato-kusudama.pages.dev)
 
 ---
 
