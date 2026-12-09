@@ -1,0 +1,42 @@
+name: Verify Cloudflare dependency security update
+on:
+  push:
+    branches:
+      - 'security/next-patch-*'
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify checked-in deployment lockfile
+        working-directory: cloudflare
+        run: node -e "const p=require('./package.json'),l=require('./package-lock.json'); if(p.dependencies.next!==l.packages['node_modules/next'].version)process.exit(1)"
+      - name: Audit proposed lockfile
+        working-directory: cloudflare
+        run: npm audit --audit-level=high --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Build actual Pages export (no deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/app" "$stage/lib"
+          for file in page.tsx layout.tsx globals.css opening-sound.ts opening-media.ts scene.tsx sent-gifts.tsx; do cp "app/$file" "$stage/app/"; done
+          cp -R public "$stage/"
+          cp postcss.config.mjs cloudflare/next.config.mjs cloudflare/package.json cloudflare/package-lock.json "$stage/"
+          for file in gifts.js export-name.js message-layout.js; do cp "lib/$file" "$stage/lib/"; done
+          cp -R cloudflare/functions "$stage/"
+          cd "$stage"
+          npm ci --ignore-scripts --no-fund --no-audit
+          NEXT_TELEMETRY_DISABLED=1 npx --no-install next build --webpack
+          test -s out/index.html
