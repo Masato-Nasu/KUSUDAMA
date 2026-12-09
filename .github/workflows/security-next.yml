@@ -1,0 +1,54 @@
+name: Verify Cloudflare dependency security update
+on:
+  push:
+    branches:
+      - 'security/next-patch-*'
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve public dependencies without install scripts
+        working-directory: cloudflare
+        run: npm install --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org --no-fund --no-audit
+      - name: Export generated public lockfile for review
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          b=Path('cloudflare/package-lock.json').read_bytes()
+          assert json.loads(b)['packages']['node_modules/next']['version']=='16.5.1'
+          x=base64.b64encode(b).decode()
+          print('LOCK_SHA256 '+hashlib.sha256(b).hexdigest())
+          for i in range(0,len(x),1500): print('LOCK_CHUNK '+str(i//1500)+' '+x[i:i+1500])
+          print('LOCK_END '+str((len(x)+1499)//1500))
+          PY
+      - name: Audit proposed lockfile
+        working-directory: cloudflare
+        run: npm audit --audit-level=high --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Build actual Pages export (no deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/app" "$stage/lib"
+          for file in page.tsx layout.tsx globals.css opening-sound.ts opening-media.ts scene.tsx sent-gifts.tsx; do cp "app/$file" "$stage/app/"; done
+          cp -R public "$stage/"
+          cp postcss.config.mjs cloudflare/next.config.mjs cloudflare/package.json cloudflare/package-lock.json "$stage/"
+          for file in gifts.js export-name.js message-layout.js; do cp "lib/$file" "$stage/lib/"; done
+          cp -R cloudflare/functions "$stage/"
+          cd "$stage"
+          npm ci --ignore-scripts --no-fund --no-audit
+          NEXT_TELEMETRY_DISABLED=1 npx --no-install next build --webpack
+          test -s out/index.html
