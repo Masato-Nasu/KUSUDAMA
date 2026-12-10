@@ -14,6 +14,7 @@ try{
  for(const sql of (await readFile('drizzle/'+file,'utf8')).split('--> statement-breakpoint'))await db.exec(sql.replaceAll('\n',' '));
  if(index===0)await db.prepare('INSERT INTO gifts(id,message,recipient,status_key,owner,created_at) VALUES(?,?,?,?,?,?)').bind('f'.repeat(48),'以前に贈ったくす玉','d'.repeat(64),'e'.repeat(64),createHash('sha256').update('c'.repeat(48)).digest('hex'),1).run();
  }
+ await db.exec(await readFile('cloudflare/security-index.sql','utf8'));
  const call=(path='',method='GET',key='',receipt='',body=null,cookie='')=>worker.dispatchFetch('https://test.local/api/gifts'+path,{method,headers:{Authorization:`Bearer ${key}`,'X-Open-Receipt':receipt,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const legacySent=(await (await call('/sent','GET','','',null,'kusudama_owner='+'c'.repeat(48))).json()).gifts;assert.equal(legacySent[0].message,'以前に贈ったくす玉');assert.equal(legacySent[0].label,'');
  assert.equal((await call('','POST','','',{message:''})).status,400);
