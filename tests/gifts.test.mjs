@@ -1,12 +1,12 @@
 import {createRequire} from 'node:module';
 import {realpathSync} from 'node:fs';
-const {Miniflare}=createRequire(realpathSync('node_modules/wrangler/package.json'))('miniflare');
+const {Miniflare,convertV4MiniflareOptions}=createRequire(realpathSync('node_modules/wrangler/package.json'))('miniflare');
 import {readFile,readdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const layout=(await readFile('lib/message-layout.js','utf8')).replaceAll('export ','');
 const source=layout+'\n'+(await readFile('lib/gifts.js','utf8')).replace(/^import .*message-layout.js';\n/,'').replace('export async function','async function');
-const worker=new Miniflare({modules:true,script:source+'\nexport default {fetch:(r,e)=>handleGift(r,e.DB)};',d1Databases:{DB:'test'},compatibilityDate:'2026-01-01'});
+const worker=new Miniflare(convertV4MiniflareOptions({modules:true,script:source+'\nexport default {fetch:(r,e)=>handleGift(r,e.DB)};',d1Databases:{DB:'test'},compatibilityDate:'2026-01-01'}));
 try{
  const db=await worker.getD1Database('DB');
  const migrationFiles=(await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort();
